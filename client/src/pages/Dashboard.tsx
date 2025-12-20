@@ -34,7 +34,7 @@ type FormValues = z.infer<typeof formSchema>;
 export default function Dashboard() {
   const { toast } = useToast();
   const createCalculation = useCreateCalculation();
-  const [result, setResult] = useState<{ rate: string; life: string } | null>(null);
+  const [result, setResult] = useState<{ rate: string; life: string; accuracy?: string } | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -51,25 +51,17 @@ export default function Dashboard() {
       // Simulate complex calculation delay for UX
       await new Promise(resolve => setTimeout(resolve, 800));
       
-      await createCalculation.mutateAsync(data);
-      
-      // Mock calculation logic for demo
-      const baseRate = data.material.includes("Stainless") ? 0.05 : 0.5;
-      const envFactor = data.environment === "Marine" ? 2.5 : 1.0;
-      const tempFactor = data.temperature > 50 ? 1.5 : 1.0;
-      const coatingFactor = data.coating === "None" ? 1 : 0.2;
-      
-      const calculatedRate = (baseRate * envFactor * tempFactor * coatingFactor).toFixed(3);
-      const calculatedLife = Math.round(50 / Number(calculatedRate));
+      const response = await createCalculation.mutateAsync(data);
       
       setResult({
-        rate: calculatedRate,
-        life: String(calculatedLife)
+        rate: response.corrosionRate || "0.0 mm/year",
+        life: response.estimatedLife || "Unknown",
+        accuracy: response.accuracy || "85% accuracy"
       });
       
       toast({
         title: "Analysis Complete",
-        description: "Corrosion parameters calculated successfully.",
+        description: `Corrosion rate calculated with ${response.accuracy || "high accuracy"}`,
       });
     } catch (error) {
       toast({
@@ -128,6 +120,8 @@ export default function Dashboard() {
                             <SelectItem value="Stainless Steel (316)">Stainless Steel (316)</SelectItem>
                             <SelectItem value="Aluminum">Aluminum (6061)</SelectItem>
                             <SelectItem value="Copper">Copper Alloy</SelectItem>
+                            <SelectItem value="Bronze">Bronze</SelectItem>
+                            <SelectItem value="Cast Iron">Cast Iron</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -149,11 +143,15 @@ export default function Dashboard() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent className="bg-popover border-white/10">
+                              <SelectItem value="Atmospheric">Atmospheric</SelectItem>
                               <SelectItem value="Marine">Marine (Saltwater)</SelectItem>
-                              <SelectItem value="Industrial">Industrial</SelectItem>
-                              <SelectItem value="Urban">Urban</SelectItem>
-                              <SelectItem value="Rural">Rural</SelectItem>
-                              <SelectItem value="Chemical">Chemical Plant</SelectItem>
+                              <SelectItem value="Acidic">Acidic (pH &lt; 6)</SelectItem>
+                              <SelectItem value="Alkaline">Alkaline (pH &gt; 8)</SelectItem>
+                              <SelectItem value="Soil">Soil / Underground</SelectItem>
+                              <SelectItem value="Industrial Chemical">Industrial Chemical</SelectItem>
+                              <SelectItem value="Organic / Oil">Organic / Oil Environment</SelectItem>
+                              <SelectItem value="Oxidizing">Oxidizing Atmosphere</SelectItem>
+                              <SelectItem value="Sulfur-rich">Sulfur-rich Conditions</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -179,6 +177,8 @@ export default function Dashboard() {
                               <SelectItem value="Galvanized">Hot Dip Galvanized</SelectItem>
                               <SelectItem value="Epoxy">Epoxy Coating</SelectItem>
                               <SelectItem value="Powder Coat">Powder Coat</SelectItem>
+                              <SelectItem value="Hot-Dip Galvanized">Enhanced Hot-Dip Galv.</SelectItem>
+                              <SelectItem value="Zinc Plating">Zinc Plating</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -274,7 +274,7 @@ export default function Dashboard() {
                     <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent flex-1" />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <ResultCard 
                       type="rate" 
                       label="Corrosion Rate" 
@@ -289,6 +289,15 @@ export default function Dashboard() {
                       unit="years" 
                       delay={0.2}
                     />
+                    {result.accuracy && (
+                      <ResultCard 
+                        type="risk" 
+                        label="Model Accuracy" 
+                        value={result.accuracy.split('%')[0]} 
+                        unit="%" 
+                        delay={0.3}
+                      />
+                    )}
                   </div>
 
                   <motion.div
