@@ -7,7 +7,7 @@ import { useCreateCalculation } from "@/hooks/use-corrosion";
 import { insertCorrosionSchema } from "@shared/schema";
 import { Navigation } from "@/components/Navigation";
 import { ResultCard } from "@/components/ResultCard";
-import { Loader2, ArrowRight, Settings2 } from "lucide-react";
+import { Loader2, ArrowRight, Settings2, AlertTriangle, TrendingUp, Shield } from "lucide-react";
 import {
   Form,
   FormControl,
