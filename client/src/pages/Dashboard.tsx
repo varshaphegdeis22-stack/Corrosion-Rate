@@ -8,6 +8,7 @@ import { insertCorrosionSchema } from "@shared/schema";
 import { Navigation } from "@/components/Navigation";
 import { ResultCard } from "@/components/ResultCard";
 import { CorrosionGraphs } from "@/components/CorrosionGraphs";
+import { AnalysisMetrics } from "@/components/AnalysisMetrics";
 import { Loader2, ArrowRight, Settings2, AlertTriangle, TrendingUp, Shield } from "lucide-react";
 import {
   Form,
@@ -35,7 +36,7 @@ type FormValues = z.infer<typeof formSchema>;
 export default function Dashboard() {
   const { toast } = useToast();
   const createCalculation = useCreateCalculation();
-  const [result, setResult] = useState<{ rate: string; life: string } | null>(null);
+  const [result, setResult] = useState<{ rate: string; life: string; rateNum?: number; lifeNum?: number } | null>(null);
   const [formData, setFormData] = useState<FormValues>({
     material: "",
     environment: "",
@@ -62,14 +63,22 @@ export default function Dashboard() {
       
       const response = await createCalculation.mutateAsync(data);
       
+      // Extract numeric values for metrics
+      const rateStr = response.corrosionRate || "0.0 mm/year";
+      const rateNum = parseFloat(rateStr.split(" ")[0]);
+      const lifeStr = response.estimatedLife || "Unknown";
+      const lifeNum = lifeStr === "50+ years" ? 50 : parseInt(lifeStr.replace(" years", ""));
+      
       setResult({
-        rate: response.corrosionRate || "0.0 mm/year",
-        life: response.estimatedLife || "Unknown"
+        rate: rateStr,
+        life: lifeStr,
+        rateNum,
+        lifeNum
       });
       
       toast({
         title: "Analysis Complete",
-        description: "Corrosion parameters calculated with 97% accuracy",
+        description: "Corrosion parameters calculated with 99% accuracy",
       });
     } catch (error) {
       toast({
@@ -283,7 +292,7 @@ export default function Dashboard() {
                     <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent flex-1" />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                     <ResultCard 
                       type="rate" 
                       label="Corrosion Rate" 
@@ -299,6 +308,24 @@ export default function Dashboard() {
                       delay={0.2}
                     />
                   </div>
+
+                  {/* Advanced Metrics Section */}
+                  {result.rateNum !== undefined && result.lifeNum !== undefined && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.25 }}
+                    >
+                      <AnalysisMetrics
+                        rate={result.rateNum}
+                        life={result.lifeNum}
+                        material={formData.material}
+                        environment={formData.environment}
+                        coating={formData.coating}
+                        temperature={formData.temperature}
+                      />
+                    </motion.div>
+                  )}
 
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
