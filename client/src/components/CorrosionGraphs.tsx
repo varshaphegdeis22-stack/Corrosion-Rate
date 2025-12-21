@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 interface CorrosionGraphsProps {
   material: string;
@@ -30,19 +31,6 @@ const materialQualityMap: Record<string, number> = {
   "Bronze": 75,
   "Stainless Steel (304)": 85,
   "Stainless Steel (316)": 95,
-};
-
-// Environmental severity ranking
-const environmentSeverityMap: Record<string, number> = {
-  "Atmospheric": 1,
-  "Organic / Oil": 1.5,
-  "Alkaline": 2.5,
-  "Soil": 3.2,
-  "Industrial Chemical": 6.5,
-  "Oxidizing": 7.0,
-  "Acidic": 8.0,
-  "Marine": 4.5,
-  "Sulfur-rich": 9.5,
 };
 
 export function CorrosionGraphs({
@@ -139,7 +127,7 @@ export function CorrosionGraphs({
     }));
   }, [material, coating, temperature]);
 
-  // Graph 2: Corrosion Rate vs Material Quality
+  // Graph 2: Corrosion Rate vs Material Quality (with selected material highlighted)
   const rateVsMaterialData = useMemo(() => {
     const materials = [
       "Carbon Steel",
@@ -153,12 +141,17 @@ export function CorrosionGraphs({
 
     return materials.map((mat) => ({
       name: mat.replace("Stainless Steel ", "SS "),
+      fullName: mat,
       rate: parseFloat(
         calculateRate(mat, environment, coating, temperature).toFixed(4)
       ),
       quality: materialQualityMap[mat] || 50,
+      isSelected: mat === material,
+      fill: mat === material ? "#ff6b35" : "#ff9500",
     }));
-  }, [environment, coating, temperature]);
+  }, [material, environment, coating, temperature]);
+
+  const selectedMaterialQuality = materialQualityMap[material] || 50;
 
   return (
     <div className="w-full space-y-6">
@@ -225,17 +218,45 @@ export function CorrosionGraphs({
         </Card>
       </motion.div>
 
-      {/* Graph 2: Rate vs Material Quality */}
+      {/* Graph 2: Rate vs Material Quality - With Selected Material Highlighted */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
       >
         <Card className="p-6 bg-gradient-to-br from-orange-500/10 to-red-500/5 border-orange-500/20">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-orange-500" />
-            Corrosion Rate vs Material Quality
-          </h3>
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-orange-500" />
+                Corrosion Rate vs Material Quality
+              </h3>
+            </div>
+            
+            {/* Selected Material Quality Display */}
+            <div className="bg-gradient-to-r from-orange-500/20 to-red-500/20 rounded-lg p-4 border border-orange-500/30 mb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Your Selected Material</p>
+                  <p className="text-xl font-semibold text-white">{material}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-muted-foreground mb-1">Material Quality Score</p>
+                  <div className="flex items-center gap-2">
+                    <div className="text-3xl font-bold text-orange-400">{selectedMaterialQuality}</div>
+                    <div className="text-sm text-muted-foreground">/100</div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3 w-full bg-black/30 rounded-full h-2 overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-orange-500 to-red-500"
+                  style={{ width: `${selectedMaterialQuality}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rateVsMaterialData}>
@@ -258,21 +279,48 @@ export function CorrosionGraphs({
                   }}
                   labelStyle={{ color: "#fff" }}
                   formatter={(value: number) => value.toFixed(4)}
+                  content={({ active, payload }) => {
+                    if (active && payload && payload.length) {
+                      const data = payload[0].payload;
+                      return (
+                        <div className="bg-black/80 border border-orange-500/50 rounded p-2">
+                          <p className="text-sm text-white font-semibold">{data.fullName}</p>
+                          <p className="text-sm text-orange-400">Rate: {data.rate.toFixed(4)} mm/year</p>
+                          <p className="text-sm text-cyan-400">Quality: {data.quality}/100</p>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
                 <Legend wrapperStyle={{ paddingTop: "20px" }} />
                 <Bar
                   dataKey="rate"
                   fill="#ff9500"
                   radius={[8, 8, 0, 0]}
-                  name="Corrosion Rate"
+                  name="Corrosion Rate (mm/year)"
+                  shape={({ x, y, width, height, fill, payload }) => {
+                    const barFill = payload.fill || fill;
+                    return (
+                      <rect
+                        x={x}
+                        y={y}
+                        width={width}
+                        height={height}
+                        fill={barFill}
+                        rx={8}
+                        ry={8}
+                      />
+                    );
+                  }}
                 />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-sm text-muted-foreground mt-3">
-            Lower rates indicate better corrosion resistance. This chart shows all available
-            materials in <span className="text-orange-400">{environment}</span> environment
-            with <span className="text-orange-400">{coating === "None" ? "no coating" : coating}</span>.
+          <p className="text-sm text-muted-foreground mt-4">
+            <span className="text-orange-400">Orange bars</span> show all available materials. 
+            <span className="text-red-400 ml-2">Red bar (highlighted)</span> is your selected material <span className="text-orange-400">{material}</span> in 
+            <span className="text-orange-400 ml-1">{environment}</span> environment. Lower corrosion rates indicate better resistance.
           </p>
         </Card>
       </motion.div>

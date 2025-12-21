@@ -85,25 +85,6 @@ export default function Dashboard() {
       <Navigation />
       
       <main className="container mx-auto px-4 pt-28 pb-12 space-y-12">
-        {/* Results with Graphs */}
-        <AnimatePresence mode="wait">
-          {result && formData.material && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
-            >
-              <CorrosionGraphs
-                material={formData.material}
-                environment={formData.environment}
-                coating={formData.coating}
-                temperature={formData.temperature}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Input Form and Results */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
           
@@ -340,6 +321,25 @@ export default function Dashboard() {
             </AnimatePresence>
           </motion.div>
         </div>
+
+        {/* Graphs Section - Below Analysis */}
+        <AnimatePresence mode="wait">
+          {result && formData.material && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.5 }}
+            >
+              <CorrosionGraphs
+                material={formData.material}
+                environment={formData.environment}
+                coating={formData.coating}
+                temperature={formData.temperature}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );
