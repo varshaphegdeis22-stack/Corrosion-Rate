@@ -106,7 +106,7 @@ export default function Dashboard() {
           >
             <div>
               <h1 className="text-4xl md:text-5xl font-display font-bold text-white mb-4 leading-tight">
-                Predictive <span className="text-primary">Corrosion</span> Modeling
+                Predictive <span className="text-primary">Corrosion</span> Modelling
               </h1>
               <p className="text-muted-foreground text-lg leading-relaxed">
                 Enter environmental parameters to calculate degradation rates and estimated service life using our advanced engineering algorithms.
@@ -338,7 +338,7 @@ export default function Dashboard() {
                       <h4 className="font-bold text-accent">Engineering Recommendation</h4>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      Based on the calculated corrosion rate of <span className="text-foreground font-mono">{result.rate} mm/year</span>, 
+                      Based on the calculated corrosion rate of <span className="text-foreground font-mono">{result.rate} </span>, 
                       regular inspection intervals of <span className="text-foreground font-mono">6 months</span> are recommended. 
                       Consider upgrading to a higher grade alloy or increasing coating thickness for critical structural components.
                     </p>
